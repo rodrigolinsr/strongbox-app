@@ -25,11 +25,13 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import ProjectNav from '@/components/ProjectNav.svelte';
+    import SecretApiGuide from '@/components/SecretApiGuide.svelte';
     import { Badge } from '@/components/ui/badge';
     import { Button } from '@/components/ui/button';
     import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { index as serviceTokens } from '@/routes/organisations/projects/service-tokens';
     import type {
         Environment,
         Organization,
@@ -400,8 +402,15 @@
                     </div>
                 </div>
             </div>
-            {#if canManageSecrets}
-                <div class="flex w-full flex-wrap gap-2 lg:w-auto">
+            <div class="flex w-full flex-wrap gap-2 lg:w-auto">
+                <SecretApiGuide
+                    environments={[environment]}
+                    tokensUrl={serviceTokens.url({
+                        organisation: routeParameters.organisation,
+                        project: routeParameters.project,
+                    })}
+                />
+                {#if canManageSecrets}
                     <Button
                         variant="outline"
                         onclick={() => importer?.showModal()}
@@ -421,8 +430,8 @@
                     >
                         <Plus class="size-4" /> Add secret
                     </Button>
-                </div>
-            {/if}
+                {/if}
+            </div>
         </div>
         <div
             class="relative mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/15 bg-emerald-500/5 px-3.5 py-3 text-sm text-muted-foreground"

@@ -1,25 +1,79 @@
-# API v1
+# Secrets API
 
-Base path: `/api/v1`. IDs are ULIDs. Send JSON with `Accept: application/json`; bearer tokens use `Authorization: Bearer sbx_…`.
+The secrets API is available under `/api/v1`. Send `Accept: application/json` and `Authorization: Bearer <token>`. Resource IDs are ULIDs. The machine-readable reference is served at `/api/openapi.json` on your StrongBox instance.
 
-## Authentication and limits
+## Fetch a secret
 
-The top-level API routes accept an authenticated browser session or a non-revoked, unexpired bearer token. Personal tokens act as their user. Service tokens are limited to their project, optional environment, and `read` or `write` ability; a `write` token also has read access. They cannot delete secrets or manage tokens.
+1. Open **Project → Secrets**, choose an environment, and add a secret if needed. Note its exact key, such as `DATABASE_URL`.
+2. Open **Project → Tokens** and create a **Read only** service token for that environment. Set an expiry appropriate for the workload. Copy the token when issued and store it in your app or CI secret store as `STRONGBOX_TOKEN`.
+3. Open **Fetch via API** on the Secrets or Tokens page for an example containing the environment ULID. Set `STRONGBOX_URL` to your StrongBox origin without a trailing slash, `STRONGBOX_ENVIRONMENT_ID` to that ULID, and `STRONGBOX_SECRET_KEY` to the key name.
+4. Run the request and read `data.value` in your application. Treat the response as plaintext and keep it out of logs.
 
-All routes are limited to 60 requests/minute. Token creation, service-token creation, secret reads/reveals, and export are additionally limited to 10 requests/minute. Token issuance returns the plaintext token once:
-
-```http
-POST /api/v1/auth/tokens
-Content-Type: application/json
-
-{"name":"cli","expires_at":"2026-12-31T00:00:00Z"}
+```bash
+curl --fail --silent --show-error \
+  -H "Authorization: Bearer $STRONGBOX_TOKEN" \
+  -H 'Accept: application/json' \
+  "$STRONGBOX_URL/api/v1/environments/$STRONGBOX_ENVIRONMENT_ID/secrets/$STRONGBOX_SECRET_KEY"
 ```
 
 ```json
-{"data":{"plain_text_token":"sbx_…","token_prefix":"sbx_…"}}
+{"data":{"key":"DATABASE_URL","value":"example-value"}}
 ```
 
-Every bearer-token API response has `Cache-Control: no-store, private` and `X-Request-Id`.
+In Bash, add `| jq -er '.data.value | strings'` to extract the value. Use `set -o pipefail` so a failed HTTP request propagates through the pipeline. Capture the value directly in your application or script.
+
+## Find IDs with a personal token
+
+Create a personal token under **Settings → API tokens**. It uses your account’s access to organisations, projects, and environments. In Bash, set `STRONGBOX_URL` and load the personal token as `STRONGBOX_PERSONAL_TOKEN` from your secret store.
+
+```bash
+set -o pipefail
+
+strongbox_get() {
+  curl --fail --silent --show-error \
+    -H "Authorization: Bearer $STRONGBOX_PERSONAL_TOKEN" \
+    -H 'Accept: application/json' \
+    "$STRONGBOX_URL/api/v1$1"
+}
+
+strongbox_get /organisations | jq -r '.data[] | [.id, .name] | @tsv'
+# Set ORGANISATION_ID to the chosen organisation ID.
+strongbox_get "/organisations/$ORGANISATION_ID/projects" | jq -r '.data[] | [.id, .name] | @tsv'
+# Set PROJECT_ID to the chosen project ID.
+strongbox_get "/projects/$PROJECT_ID/environments" | jq -r '.data[] | [.id, .name] | @tsv'
+```
+
+Use the scoped service token for the workload’s secret reads once you have the environment ID.
+
+## List keys or export an environment
+
+`GET /environments/{environment}/secrets` lists metadata, including key names. Append `/{key}` to read one value. Use the export endpoint with the same read token when a workload needs every value in the environment. The response is plaintext, so write it to a private file.
+
+```bash
+dotenv_file="$(mktemp)" || exit 1
+if ! curl --fail --silent --show-error \
+  -H "Authorization: Bearer $STRONGBOX_TOKEN" \
+  "$STRONGBOX_URL/api/v1/environments/$STRONGBOX_ENVIRONMENT_ID/export?format=dotenv" \
+  --output "$dotenv_file"; then
+  rm -- "$dotenv_file"
+  exit 1
+fi
+# Pass "$dotenv_file" to your app's dotenv loader, then remove it when finished.
+```
+
+Use `format=json` for a JSON object keyed by secret name.
+
+## Authentication and limits
+
+| Token | Access |
+| --- | --- |
+| Personal API token | Acts with the permissions of its user. Use it for resource discovery or your own API tools. |
+| Service token | Scoped to a project and optionally one environment. `read` lists and retrieves values, `write` creates and updates values, and `read-write` grants both. Deleting secrets and managing tokens require a personal token with the relevant permissions. |
+| Agent token | Authenticates [gateway requests](agents.md) for services explicitly granted to the agent. |
+
+Token issuance returns the plaintext token once. Use a separate token per workload and revoke it when you retire the integration.
+
+The secrets API has a general limit of 60 requests per minute. Token creation, single-secret reads and reveals, and export are additionally limited to 10 requests per minute. Responses include `Cache-Control: no-store, private` and `X-Request-Id`.
 
 ## Errors
 
@@ -29,7 +83,13 @@ Errors use this envelope. Validation errors additionally include `error.details`
 {"error":{"code":"validation_failed","message":"The request could not be completed.","request_id":"01…"}}
 ```
 
-Common statuses are `401` unauthenticated, `403` forbidden, `404` not found, and `422` validation failed.
+| Status | Check |
+| --- | --- |
+| `401` | Verify the bearer token is present, active, and unexpired. |
+| `403` | Check the token’s project, environment, and ability. Reads need `read` or `read-write`. |
+| `404` | Check the environment ULID and exact secret key in the URL. |
+| `422` | Inspect `error.details` for invalid inputs. |
+| `429` | Back off and retry after the rate-limit window. |
 
 ## Token and resource routes
 
@@ -42,7 +102,7 @@ Common statuses are `401` unauthenticated, `403` forbidden, `404` not found, and
 | `GET` | `/projects/{project}` | Gets a visible project. |
 | `GET` | `/projects/{project}/environments` | Lists a visible project's environments. |
 | `GET` | `/projects/{project}/service-tokens` | Lists service tokens; project update permission required. |
-| `POST` | `/projects/{project}/service-tokens` | `name`, `ability` (`read` or `write`) required; optional `environment_id` and future `expires_at`. Returns plaintext token once. |
+| `POST` | `/projects/{project}/service-tokens` | `name`, `ability` (`read`, `write`, or `read-write`) required; optional `environment_id` and future `expires_at`. Returns plaintext token once. |
 | `DELETE` | `/projects/{project}/service-tokens/{token}` | Revokes a token in that project. |
 
 ## Secret routes
@@ -53,24 +113,15 @@ Common statuses are `401` unauthenticated, `403` forbidden, `404` not found, and
 | --- | --- | --- |
 | `GET` | `/environments/{environment}/secrets` | Lists secret metadata. |
 | `POST` | `/environments/{environment}/secrets` | `key`, `value`; creates a secret and returns metadata (`201`). |
-| `GET` | `/environments/{environment}/secrets/{key}` | Returns `{key, value}`. |
+| `GET` | `/environments/{environment}/secrets/{key}` | Returns `data.key` and `data.value`. |
 | `PUT` | `/environments/{environment}/secrets/{key}` | `value`; creates a new immutable version. |
 | `DELETE` | `/environments/{environment}/secrets/{key}` | Deletes the secret (`204`); service tokens cannot use this route. |
-| `POST` | `/environments/{environment}/secrets/{key}/reveal` | Returns `{key, value}`; equivalent to the `GET` read route. |
+| `POST` | `/environments/{environment}/secrets/{key}/reveal` | Returns `data.key` and `data.value`, equivalent to the `GET` read route. |
 | `POST` | `/environments/{environment}/secrets/{key}/copy-event` | Records a copy event and returns `{"recorded":true}`. |
 | `GET` | `/environments/{environment}/secrets/{key}/versions` | Lists version metadata. |
 | `POST` | `/environments/{environment}/import/preview` | `contents`; returns create/update counts and keys, never values. |
 | `POST` | `/environments/{environment}/import` | `contents`; atomically imports dotenv content. |
 | `GET` | `/environments/{environment}/export?format=dotenv\|json` | Downloads plaintext dotenv or JSON. `format` is required. |
-
-Example:
-
-```bash
-curl --fail-with-body \
-  -H "Authorization: Bearer $STRONGBOX_TOKEN" \
-  -H 'Accept: application/json' \
-  'https://strongbox.example.com/api/v1/environments/ENVIRONMENT_ULID/secrets/DATABASE_URL'
-```
 
 ## Session-only nested routes
 

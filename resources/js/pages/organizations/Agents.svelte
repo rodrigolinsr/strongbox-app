@@ -13,9 +13,11 @@
     import AgentDirectory from '@/components/agents/AgentDirectory.svelte';
     import AgentFormPanel from '@/components/agents/AgentFormPanel.svelte';
     import AgentLogTable from '@/components/agents/AgentLogTable.svelte';
+    import AgentSetupGuide from '@/components/agents/AgentSetupGuide.svelte';
     import CredentialForm from '@/components/agents/CredentialForm.svelte';
     import ServiceForm from '@/components/agents/ServiceForm.svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import CommandExample from '@/components/CommandExample.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Badge } from '@/components/ui/badge';
     import { Button } from '@/components/ui/button';
@@ -56,6 +58,13 @@
         logs: AgentLogs | null;
         logFilters: { agent?: string; service?: string; outcome?: string };
     } = $props();
+
+    const gatewayCommand = [
+        'curl --fail-with-body --silent --show-error \\',
+        '  -H "Authorization: Bearer $STRONGBOX_AGENT_TOKEN" \\',
+        '  -H "Accept: application/json" \\',
+        '  "$STRONGBOX_GATEWAY_URL$STRONGBOX_REQUEST_PATH"',
+    ].join('\n');
 
     const sections = {
         agents: {
@@ -289,43 +298,46 @@
                 {/if}
             </div>
         </div>
-        {#if canManage && !serviceEditor}
-            {#if selectedService}
-                <Button asChild variant="outline">
-                    {#snippet children(props)}<Link
-                            {...props}
-                            href={serviceEditorUrl(selectedService.id)}
-                            >Edit service</Link
-                        >{/snippet}
-                </Button>
-            {:else if selectedCredential}
-                <Button variant="outline" onclick={() => (editor = 'edit')}
-                    >Edit credential</Button
-                >
-            {:else if section === 'services'}
-                <Button
-                    asChild
-                    variant={needsCredential ? 'outline' : 'default'}
-                >
-                    {#snippet children(props)}
-                        <Link
-                            {...props}
-                            href={needsCredential
-                                ? sectionUrl('credentials')
-                                : serviceEditorUrl()}
-                        >
-                            {#if !needsCredential}<Plus
-                                    class="size-4"
-                                    aria-hidden="true"
-                                />{/if}
-                            {needsCredential
-                                ? 'Go to credentials'
-                                : 'Add service'}
-                        </Link>
-                    {/snippet}
-                </Button>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <AgentSetupGuide />
+            {#if canManage && !serviceEditor}
+                {#if selectedService}
+                    <Button asChild variant="outline">
+                        {#snippet children(props)}<Link
+                                {...props}
+                                href={serviceEditorUrl(selectedService.id)}
+                                >Edit service</Link
+                            >{/snippet}
+                    </Button>
+                {:else if selectedCredential}
+                    <Button variant="outline" onclick={() => (editor = 'edit')}
+                        >Edit credential</Button
+                    >
+                {:else if section === 'services'}
+                    <Button
+                        asChild
+                        variant={needsCredential ? 'outline' : 'default'}
+                    >
+                        {#snippet children(props)}
+                            <Link
+                                {...props}
+                                href={needsCredential
+                                    ? sectionUrl('credentials')
+                                    : serviceEditorUrl()}
+                            >
+                                {#if !needsCredential}<Plus
+                                        class="size-4"
+                                        aria-hidden="true"
+                                    />{/if}
+                                {needsCredential
+                                    ? 'Go to credentials'
+                                    : 'Add service'}
+                            </Link>
+                        {/snippet}
+                    </Button>
+                {/if}
             {/if}
-        {/if}
+        </div>
     </header>
 
     {#if serviceEditor}
@@ -381,12 +393,13 @@
                     >
                 </div>
                 <p class="text-sm text-muted-foreground">
-                    Append the path relative to the upstream base URL.
-                    Authenticate with a StrongBox agent token using <code
-                        class="text-xs">Authorization: Bearer</code
-                    >
-                    or <code class="text-xs">X-API-Key</code>.
+                    Set <code>STRONGBOX_GATEWAY_URL</code> to the URL above,
+                    <code>STRONGBOX_REQUEST_PATH</code> to an allowed GET path
+                    relative to the upstream base URL, and
+                    <code>STRONGBOX_AGENT_TOKEN</code> to a token for an agent with
+                    access to this service.
                 </p>
+                <CommandExample command={gatewayCommand} />
                 <span class="sr-only" role="status"
                     >{copiedUrl === selectedService.gateway_url
                         ? 'Gateway URL copied'

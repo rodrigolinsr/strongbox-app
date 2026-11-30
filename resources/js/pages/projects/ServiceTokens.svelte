@@ -17,6 +17,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import ProjectNav from '@/components/ProjectNav.svelte';
+    import SecretApiGuide from '@/components/SecretApiGuide.svelte';
     import { Badge } from '@/components/ui/badge';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -145,13 +146,18 @@
             </div>
         </div>
 
-        <Badge
-            variant="secondary"
-            class="w-fit shrink-0 bg-background/80 shadow-xs"
-        >
-            <ShieldCheck class="size-3.5 text-emerald-600" aria-hidden="true" />
-            {tokens.length} active {tokens.length === 1 ? 'token' : 'tokens'}
-        </Badge>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <SecretApiGuide {environments} />
+            <Badge variant="secondary" class="w-fit bg-background/80 shadow-xs">
+                <ShieldCheck
+                    class="size-3.5 text-emerald-600"
+                    aria-hidden="true"
+                />
+                {tokens.length} active {tokens.length === 1
+                    ? 'token'
+                    : 'tokens'}
+            </Badge>
+        </div>
     </header>
     {#if issuedToken}<section
             class="space-y-3 rounded-xl border border-amber-500/50 bg-amber-50 p-4 dark:bg-amber-950/20"

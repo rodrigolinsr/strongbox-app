@@ -65,9 +65,15 @@
         Personal API tokens
     </h2>
     <p class="mt-1 text-sm text-muted-foreground">
-        Authenticate your own CLI tools and integrations without sharing your
-        password.
+        Personal tokens use your account’s permissions. For automation scoped to
+        a project or environment, create a service token under Project → Tokens.
     </p>
+    <a
+        class="mt-2 inline-flex text-sm font-medium text-primary hover:underline"
+        href="https://github.com/rodrigolinsr/strongbox-app/blob/main/docs/api.md#find-ids-with-a-personal-token"
+    >
+        Find project and environment IDs via API
+    </a>
 </header>
 
 {#if issuedToken}

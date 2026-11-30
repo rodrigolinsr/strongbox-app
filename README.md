@@ -4,6 +4,11 @@
 
 StrongBox stores encrypted secret versions in MariaDB and separates Laravel's `APP_KEY` from the secret-encryption `STRONGBOX_MASTER_KEY`.
 
+## Integration guides
+
+- [Fetch secrets with the API](docs/api.md#fetch-a-secret) using a scoped service token.
+- [Connect an agent to an upstream API](docs/agents.md) using the StrongBox gateway.
+
 ## Local development with Sail
 
 **Prerequisites:** Docker Compose, PHP 8.4+ with Composer, and Node.js 22+ (only if you run frontend commands outside Sail).

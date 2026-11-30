@@ -61,6 +61,25 @@ test('environment-scoped service tokens cannot access other environments or proj
         ->assertForbidden();
 });
 
+test('write-only service tokens can update a secret but cannot retrieve its value', function () {
+    [$user, , $project, $environment] = apiScope();
+    app(SecretService::class)->create($environment, 'DATABASE_URL', 'initial-value', $user);
+    $issued = app(ApiTokenService::class)->issueService([
+        'project_id' => $project->id,
+        'environment_id' => $environment->id,
+        'name' => 'Writer',
+        'ability' => 'write',
+        'created_by' => $user->id,
+        'expires_at' => null,
+    ]);
+
+    $this->withToken($issued['plain_text_token']);
+    $url = "/api/v1/environments/{$environment->id}/secrets/DATABASE_URL";
+
+    $this->putJson($url, ['value' => 'updated-value'])->assertSuccessful()->assertJsonPath('data.current_version', 2);
+    $this->getJson($url)->assertForbidden();
+});
+
 test('project-scoped service tokens can access every environment in only their project', function () {
     [$user, , $project, $environment] = apiScope();
     $otherEnvironment = Environment::factory()->create(['project_id' => $project->id]);
