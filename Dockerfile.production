@@ -1,0 +1,53 @@
+FROM serversideup/php:8.5-cli AS composer-builder
+
+USER root
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+COPY --chown=www-data:www-data composer.json composer.lock ./
+USER www-data
+RUN composer install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
+COPY --chown=www-data:www-data . .
+RUN STRONGBOX_MASTER_KEYS='{"1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}' STRONGBOX_MASTER_KEY_VERSION=1 php artisan wayfinder:generate --with-form
+
+FROM node:22-alpine AS node-builder
+
+WORKDIR /var/www/html
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+COPY --from=composer-builder /var/www/html/vendor ./vendor
+COPY --from=composer-builder /var/www/html/resources/js/actions ./resources/js/actions
+COPY --from=composer-builder /var/www/html/resources/js/routes ./resources/js/routes
+COPY --from=composer-builder /var/www/html/resources/js/wayfinder ./resources/js/wayfinder
+RUN WAYFINDER_GENERATED=1 npm run build
+
+FROM serversideup/php:8.5-fpm-nginx
+
+USER root
+WORKDIR /var/www/html
+
+COPY --chown=www-data:www-data . .
+COPY --from=composer-builder --chown=www-data:www-data /var/www/html/vendor ./vendor
+COPY --from=node-builder --chown=www-data:www-data /var/www/html/public/build ./public/build
+
+# Bound gateway input before PHP parses JSON and keep raw gateway URLs out of access logs.
+RUN grep -Fq 'map $request_uri $loggable {' /etc/nginx/nginx.conf.template \
+    && sed -i '/map \$request_uri \$loggable {/a\        ~^/api/v1/agent-gateway/ 0;' /etc/nginx/nginx.conf.template \
+    && printf '%s\n' \
+        'fastcgi_pass_header X-Accel-Buffering;' \
+        'location ^~ /api/v1/agent-gateway/ {' \
+        '    client_max_body_size 2m;' \
+        '    rewrite ^ /index.php last;' \
+        '}' > /etc/nginx/server-opts.d/strongbox-gateway.conf \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+USER www-data
+
+ENV HEALTHCHECK_PATH=/up
+
+EXPOSE 8080

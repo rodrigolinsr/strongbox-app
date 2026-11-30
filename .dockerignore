@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+!.env.production.example
+.git
+node_modules
+vendor
+storage/logs/*
+bootstrap/cache/*.php
+auth.json
+backups
+database/*.sqlite*
+storage/*.key

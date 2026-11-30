@@ -1,0 +1,1686 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "StrongBox API",
+        "version": "1.0.0",
+        "description": "API v1. Personal tokens act as their user. Service tokens are limited to their project and optionally one environment; permissions depend on their ability. Secret values and plaintext tokens must be handled securely. See docs/api.md for usage and rate limits."
+    },
+    "servers": [
+        {
+            "url": "/api/v1"
+        }
+    ],
+    "paths": {
+        "/auth/tokens": {
+            "parameters": [],
+            "post": {
+                "summary": "Create a personal access token",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "expires_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/tokens/{token}": {
+            "parameters": [
+                {
+                    "name": "token",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "delete": {
+                "summary": "Revoke a personal token",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted or revoked"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/organisations": {
+            "parameters": [],
+            "get": {
+                "summary": "List organisations",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/projects": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List visible projects",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/projects/{project}": {
+            "parameters": [
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "Get a project",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/projects/{project}/environments": {
+            "parameters": [
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List environments",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/projects/{project}/service-tokens": {
+            "parameters": [
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List service tokens",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Create a service token",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "ability": {
+                                        "enum": [
+                                            "read",
+                                            "write",
+                                            "read-write"
+                                        ]
+                                    },
+                                    "environment_id": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "expires_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "ability"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/projects/{project}/service-tokens/{token}": {
+            "parameters": [
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "token",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "delete": {
+                "summary": "Revoke a service token",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted or revoked"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/secrets": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List secret metadata",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Create a secret",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                        "maxLength": 255
+                                    },
+                                    "value": {
+                                        "type": "string",
+                                        "maxLength": 65536
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "change_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "key",
+                                    "value"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/secrets/{key}": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "key",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "Secret key"
+                }
+            ],
+            "get": {
+                "summary": "Read a secret",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            },
+            "put": {
+                "summary": "Update a secret",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                        "maxLength": 255
+                                    },
+                                    "value": {
+                                        "type": "string",
+                                        "maxLength": 65536
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "change_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": []
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete a secret",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted or revoked"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/secrets/{key}/reveal": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "key",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "Secret key"
+                }
+            ],
+            "post": {
+                "summary": "Reveal a secret",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/secrets/{key}/copy-event": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "key",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "Secret key"
+                }
+            ],
+            "post": {
+                "summary": "Record a copy event",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/secrets/{key}/versions": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "key",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "Secret key"
+                }
+            ],
+            "get": {
+                "summary": "List secret versions",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/import/preview": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "post": {
+                "summary": "Preview dotenv import",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contents": {
+                                        "type": "string",
+                                        "maxLength": 1048576
+                                    }
+                                },
+                                "required": [
+                                    "contents"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/import": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "post": {
+                "summary": "Import dotenv",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "contents": {
+                                        "type": "string",
+                                        "maxLength": 1048576
+                                    }
+                                },
+                                "required": [
+                                    "contents"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/environments/{environment}/export": {
+            "parameters": [
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "Export secrets",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    },
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "format",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "dotenv",
+                                "json"
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        "/organisations/{organisation}/projects/{project}/environments/{environment}/secrets": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List secret metadata (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Create a secret (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                        "maxLength": 255
+                                    },
+                                    "value": {
+                                        "type": "string",
+                                        "maxLength": 65536
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "change_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "key",
+                                    "value"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/projects/{project}/environments/{environment}/secrets/{secret}": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "secret",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "patch": {
+                "summary": "Update a secret (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "key": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+                                        "maxLength": 255
+                                    },
+                                    "value": {
+                                        "type": "string",
+                                        "maxLength": 65536
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "change_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": []
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete a secret (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted or revoked"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/projects/{project}/environments/{environment}/secrets/{secret}/reveal": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "secret",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "post": {
+                "summary": "Reveal a secret (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/projects/{project}/environments/{environment}/secrets/{secret}/versions": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "project",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "environment",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                },
+                {
+                    "name": "secret",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "ULID"
+                }
+            ],
+            "get": {
+                "summary": "List secret versions (session)",
+                "security": [
+                    {
+                        "sessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful response"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                }
+            }
+        },
+        "/agent-gateway/{organisation}/{service}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/AgentOrganisation"
+                },
+                {
+                    "$ref": "#/components/parameters/AgentService"
+                }
+            ],
+            "get": {
+                "summary": "Forward GET to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                }
+            },
+            "head": {
+                "summary": "Forward HEAD to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Forward POST to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "put": {
+                "summary": "Forward PUT to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "patch": {
+                "summary": "Forward PATCH to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "delete": {
+                "summary": "Forward DELETE to the configured service root",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            }
+        },
+        "/agent-gateway/{organisation}/{service}/{path}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/AgentOrganisation"
+                },
+                {
+                    "$ref": "#/components/parameters/AgentService"
+                },
+                {
+                    "name": "path",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string"
+                    },
+                    "description": "Path relative to the configured upstream base URL, without its leading slash. Preserve slashes between path segments.",
+                    "example": "v1/messages"
+                }
+            ],
+            "get": {
+                "summary": "Forward GET to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                }
+            },
+            "head": {
+                "summary": "Forward HEAD to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                }
+            },
+            "post": {
+                "summary": "Forward POST to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "put": {
+                "summary": "Forward PUT to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "patch": {
+                "summary": "Forward PATCH to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            },
+            "delete": {
+                "summary": "Forward DELETE to the configured service",
+                "security": [
+                    {
+                        "agentBearer": []
+                    },
+                    {
+                        "agentApiKey": []
+                    }
+                ],
+                "responses": {
+                    "2XX": {
+                        "$ref": "#/components/responses/AgentGatewaySuccess"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/AgentGatewayError"
+                    }
+                },
+                "requestBody": {
+                    "$ref": "#/components/requestBodies/AgentGatewayJson"
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "StrongBox token"
+            },
+            "sessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "strongbox_session",
+                "description": "Authenticated browser session; cookie name depends on deployment configuration."
+            },
+            "agentBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "StrongBox agent token"
+            },
+            "agentApiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-API-Key",
+                "description": "StrongBox agent token. Supply one agent authentication header per request."
+            }
+        },
+        "parameters": {
+            "AgentOrganisation": {
+                "name": "organisation",
+                "in": "path",
+                "required": true,
+                "description": "Organisation ULID",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "AgentService": {
+                "name": "service",
+                "in": "path",
+                "required": true,
+                "description": "Configured service slug",
+                "schema": {
+                    "type": "string"
+                }
+            }
+        },
+        "responses": {
+            "AgentGatewaySuccess": {
+                "description": "Successful upstream response. HEAD, 204, and 205 responses have an empty body.",
+                "headers": {
+                    "X-Request-Id": {
+                        "description": "Request ID used in the organisation agent logs",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {}
+                    },
+                    "text/event-stream": {
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "AgentGatewayError": {
+                "description": "Gateway rejection or upstream error with a StrongBox error code and request ID.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "error": {
+                                    "type": "object",
+                                    "required": [
+                                        "code",
+                                        "message",
+                                        "request_id"
+                                    ],
+                                    "properties": {
+                                        "code": {
+                                            "type": "string"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "request_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "requestBodies": {
+            "AgentGatewayJson": {
+                "description": "Optional JSON payload for the configured upstream operation. Maximum size is 2 MiB.",
+                "content": {
+                    "application/json": {
+                        "schema": {}
+                    }
+                }
+            }
+        }
+    }
+}
